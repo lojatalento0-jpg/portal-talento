@@ -1,0 +1,77 @@
+import { CFG } from './config.js?v=1';
+import { criarPortal, linkAgenda, PORTAL_KEY } from './portal.js?v=1';
+const $ = (id) => document.getElementById(id), AGENDA = 'talento-portal-agenda';
+const demo = new URLSearchParams(location.search).get('demo'); // ?demo=joabe | escritorio | caixa | motorista | agenda | vazio
+const DEMO = { joabe: ['agenda', 'entregas', 'compras', 'cobranca', 'painel'], escritorio: ['agenda', 'compras'], caixa: ['cobranca'], motorista: ['entregas'], agenda: ['agenda'], vazio: [] };
+let demoLogado = false, vez = 0; // vez: an answer that arrives after the screen moved on is ignored
+const tudo = () => ({ pode: DEMO[demo] || DEMO.joabe, falhou: [] });
+const portal = demo !== null
+  ? { usuario: () => (demoLogado ? { email: (demo || 'joabe') + '@exemplo' } : null), modulos: async () => tudo(), entrar: async () => { demoLogado = true; return tudo(); }, sair: async () => { demoLogado = false; } }
+  : criarPortal({ ...CFG, fetch: (...a) => fetch(...a), storage: localStorage });
+
+const APPS = {
+  agenda: { nome: 'Agenda', texto: 'Marcar e acompanhar entregas', icone: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4' },
+  entregas: { nome: 'Entregas', texto: 'Lista do dia dos motoristas', url: '../entregas-talento/', icone: 'M2 6h12v10H2zM14 9h4l4 4v3h-8zM6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4M18 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4' },
+  compras: { nome: 'Compras', texto: 'Preço por fornecedor', url: '../compras-talento/', icone: 'M3 4h2l2.4 11h10.2l2-8H6.5M9 20h.01M17 20h.01' },
+  cobranca: { nome: 'Cobrança', texto: 'Quem cobrar hoje', url: '../cobranca-talento/', icone: 'M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M6 9h.01M18 15h.01' },
+  painel: { nome: 'Painel', texto: 'Relatos e situação dos apps', url: '../painel-talento/', icone: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
+};
+const el = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
+const aviso = (tipo, texto) => { const p = el('p', { className: 'aviso ' + tipo, textContent: texto }); p.setAttribute('role', tipo === 'erro' ? 'alert' : 'status'); return p; };
+function icone(d) { const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p); return s; }
+
+function telaLogin(msg, email = '') {
+  vez++;
+  $('topo').hidden = true;
+  const iEmail = el('input', { type: 'email', autocomplete: 'username', required: true, value: email }), iSenha = el('input', { type: 'password', autocomplete: 'current-password', required: true });
+  const ok = el('button', { type: 'submit', className: 'btn principal largo', textContent: 'Entrar' });
+  const form = el('form', { className: 'cartao' }, el('img', { src: 'logo.png', alt: 'Talento Construção, Móveis e Decoração' }), el('h2', { textContent: 'Entre no Portal' }), ...(msg ? [aviso('erro', msg)] : []), el('label', { className: 'campo' }, 'E-mail', iEmail), el('label', { className: 'campo' }, 'Senha', iSenha), ok);
+  form.onsubmit = async (ev) => {
+    ev.preventDefault(); ok.disabled = true; ok.textContent = 'Entrando…'; const minha = ++vez;
+    try { const lista = await portal.entrar(iEmail.value.trim(), iSenha.value); if (minha === vez) telaApps(lista); } catch (e) { if (minha === vez) telaLogin(e.message, iEmail.value.trim()); }
+  };
+  $('main').replaceChildren(el('div', { className: 'entrada' }, form));
+  (email ? iSenha : iEmail).focus();
+}
+
+const CADEADO = 'M6 11h12v9H6zM9 11V7a3 3 0 0 1 6 0v4';
+function cartao(m, pode, falhou) {
+  const a = APPS[m], dentro = [icone(pode ? a.icone : CADEADO), el('span', {}, el('b', { textContent: a.nome }), el('span', { textContent: pode ? a.texto : falhou ? 'Não consegui conferir agora' : 'Você não tem acesso' }))];
+  if (!pode) return el('div', { className: 'cartao app bloqueado' }, ...dentro);
+  const c = a.url ? el('a', { className: 'cartao app', href: a.url }, ...dentro) : el('button', { type: 'button', className: 'cartao app' }, ...dentro);
+  c.onclick = demo !== null ? (ev) => ev.preventDefault() : a.url ? null : abrirAgenda;
+  return c;
+}
+function telaApps({ pode: lista, falhou }) {
+  $('topo').hidden = false; $('quem').textContent = portal.usuario()?.email || '';
+  const nomes = Object.keys(APPS), ordem = [...nomes.filter((m) => lista.includes(m)), ...nomes.filter((m) => !lista.includes(m))]; // what the person can open comes first
+  $('main').replaceChildren(el('h2', { textContent: lista.length || falhou.length ? 'O que você quer abrir?' : 'Nenhum app liberado para você' }), ...(falhou.length ? [aviso('atencao', 'Não consegui conferir: ' + falhou.map((m) => APPS[m].nome).join(', ') + '. Os outros funcionam normalmente.'), el('button', { type: 'button', className: 'btn', textContent: 'Tentar de novo', onclick: iniciar })] : lista.length ? [] : [aviso('info', 'Fale com o Joabe para liberar o seu acesso.')]), el('ul', { className: 'apps' }, ...ordem.map((m) => el('li', {}, cartao(m, lista.includes(m), falhou.includes(m))))));
+  if (demo === null && lista.includes('agenda') && localStorage.getItem(AGENDA)) { const b = el('button', { type: 'button', className: 'btn', textContent: 'Trocar o endereço da Agenda', onclick: pedirAgenda }); b.style.marginTop = '20px'; $('main').append(b); }
+  $('main').focus({ preventScroll: true });
+}
+
+function abrirAgenda() { const u = linkAgenda(localStorage.getItem(AGENDA) || ''); u ? location.assign(u) : pedirAgenda(); }
+function pedirAgenda() { $('eAgenda').hidden = true; $('iAgenda').value = localStorage.getItem(AGENDA) || ''; $('dAgenda').showModal(); }
+$('cAgenda').onclick = () => $('dAgenda').close();
+$('fAgenda').onsubmit = (ev) => {
+  ev.preventDefault(); const u = linkAgenda($('iAgenda').value);
+  if (!u) { $('eAgenda').textContent = 'Este não parece ser o endereço da Agenda. Ele começa com https://script.google.com e termina com /exec.'; $('eAgenda').hidden = false; return; }
+  localStorage.setItem(AGENDA, u); $('dAgenda').close(); location.assign(u);
+};
+$('sair').onclick = () => { portal.sair(); telaLogin(); };
+
+async function iniciar() {
+  if (!portal.usuario()) return telaLogin();
+  const minha = ++vez; $('topo').hidden = false; $('quem').textContent = portal.usuario().email || '';
+  const c = el('p', { textContent: 'Carregando…' }); c.setAttribute('role', 'status'); $('main').replaceChildren(c);
+  try { const lista = await portal.modulos(); if (minha === vez) telaApps(lista); } catch (e) {
+    if (minha !== vez) return;
+    if (e.expirou) return telaLogin(e.message);
+    $('main').replaceChildren(aviso('erro', e.message), el('button', { type: 'button', className: 'btn principal', textContent: 'Tentar de novo', onclick: iniciar })); $('main').focus({ preventScroll: true });
+  }
+}
+// Left or changed person in another tab: this tab must follow.
+addEventListener('storage', (e) => { if (demo === null && (e.key === PORTAL_KEY || e.key === null)) { const id = (t) => { try { return JSON.parse(t)?.user?.id; } catch { return null; } }; if (id(e.oldValue) !== id(e.newValue)) iniciar(); } });
+addEventListener('pageshow', (e) => { if (e.persisted) iniciar(); }); // back button: check again who is signed in
+$('demo').hidden = demo === null;
+iniciar();

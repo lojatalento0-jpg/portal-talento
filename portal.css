@@ -1,0 +1,19 @@
+/* Portal only. Shared pieces live in padrao.css. */
+.entrada { max-width:420px; margin:clamp(12px,6vh,64px) auto 0; }
+.entrada img { display:block; width:min(260px,80%); height:auto; margin:4px auto 20px; }
+.entrada h2 { font-size:22px; margin-bottom:14px; }
+main > h2 { margin-bottom:14px; } main:focus { outline:none; }
+.apps { list-style:none; margin:18px 0 0; padding:0; display:grid; gap:14px; grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr)); }
+.app { display:flex; align-items:center; gap:14px; width:100%; min-height:104px; text-align:left; text-decoration:none; color:inherit; cursor:pointer; }
+.app.bloqueado { background:transparent; box-shadow:none; border-style:dashed; border-color:var(--borda); cursor:default; }
+.app.bloqueado b { color:var(--suave); }
+.app.bloqueado svg { color:var(--suave); }
+.app svg { flex:none; width:52px; height:52px; padding:12px; border-radius:var(--raio); background:var(--fundo); color:var(--marca-escura); fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.app b { display:block; font-size:19px; }
+.app span span { color:var(--suave); font-size:15px; }
+@media (hover:hover) { .app:not(.bloqueado):hover { border-color:var(--marca); } }
+.demo { background:var(--atencao-fundo); color:var(--atencao); padding:8px 16px; text-align:center; font-weight:700; }
+dialog { width:min(520px,92vw); border:0; border-radius:var(--raio); padding:22px; color:inherit; }
+dialog::backdrop { background:rgba(0,0,0,.6); }
+dialog h2 { font-size:20px; margin-bottom:8px; } dialog p { margin-bottom:14px; }
+.acoes { display:flex; flex-wrap:wrap; gap:10px; } .acoes .btn { flex:1 1 150px; }
