@@ -2,7 +2,7 @@
 export const PORTAL_KEY = 'talento-portal-session';
 // Apps on this same origin that keep their session in localStorage. Each one gets its OWN session: refresh tokens are single-use, so sharing one would log apps out.
 // Entregas is out on purpose: it has a PIN and an offline queue in IndexedDB, so it keeps its own login.
-export const CHAVES = { compras: 'compras-sessao', cobranca: 'talento-cobranca-session', painel: 'talento-panel-session' };
+export const CHAVES = { compras: 'compras-sessao', cobranca: 'talento-cobranca-session', painel: 'talento-panel-session', trocas: 'conf-sessao' };
 
 const erro = (msg, extra) => Object.assign(new Error(msg), extra);
 
@@ -61,12 +61,12 @@ export function criarPortal({ url, key, fetch, storage }) {
   const modulos = async () => {
     const r = await Promise.allSettled([
       consultar('/rest/v1/rpc/is_panel_owner', {}), consultar('/rest/v1/rpc/eh_escritorio', {}), consultar('/rest/v1/rpc/cob_autorizado', {}),
-      consultar('/rest/v1/compras_usuarios?select=user_id&limit=1'), consultar('/rest/v1/listas?select=id&limit=1'),
+      consultar('/rest/v1/compras_usuarios?select=user_id&limit=1'), consultar('/rest/v1/listas?select=id&limit=1'), consultar('/rest/v1/claim_users?select=user_id&limit=1'),
     ]);
     const erros = r.filter((x) => x.status === 'rejected').map((x) => x.reason), fim = erros.find((e) => e.expirou);
     if (fim || erros.length === r.length) throw fim || erros[0];
-    const [dono, escritorio, cobranca, compras, listas] = r.map((x) => (x.status === 'fulfilled' ? x.value : null)); // null = could not check
-    const tem = { agenda: ler(PORTAL_KEY)?.user?.app_metadata?.agenda === true || escritorio, entregas: listas && listas.length > 0, compras: compras && compras.length > 0, cobranca, painel: dono };
+    const [dono, escritorio, cobranca, compras, listas, trocas] = r.map((x) => (x.status === 'fulfilled' ? x.value : null)); // null = could not check
+    const tem = { agenda: ler(PORTAL_KEY)?.user?.app_metadata?.agenda === true || escritorio, entregas: listas && listas.length > 0, compras: compras && compras.length > 0, cobranca, painel: dono, trocas: trocas && trocas.length > 0 };
     const nomes = Object.keys(tem);
     return { pode: nomes.filter((m) => tem[m] === true), falhou: nomes.filter((m) => tem[m] === null) };
   };

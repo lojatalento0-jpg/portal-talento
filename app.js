@@ -1,8 +1,8 @@
 import { CFG } from './config.js?v=1';
-import { criarPortal, linkAgenda, PORTAL_KEY } from './portal.js?v=1';
+import { criarPortal, linkAgenda, PORTAL_KEY } from './portal.js?v=2';
 const $ = (id) => document.getElementById(id), AGENDA = 'talento-portal-agenda';
 const demo = new URLSearchParams(location.search).get('demo'); // ?demo=joabe | escritorio | caixa | motorista | agenda | vazio
-const DEMO = { joabe: ['agenda', 'entregas', 'compras', 'cobranca', 'painel'], escritorio: ['agenda', 'compras'], caixa: ['cobranca'], motorista: ['entregas'], agenda: ['agenda'], vazio: [] };
+const DEMO = { joabe: ['agenda', 'entregas', 'compras', 'cobranca', 'trocas', 'painel'], escritorio: ['agenda', 'compras'], caixa: ['cobranca'], motorista: ['entregas'], agenda: ['agenda'], vazio: [] };
 let demoLogado = false, vez = 0; // vez: an answer that arrives after the screen moved on is ignored
 const tudo = () => ({ pode: DEMO[demo] || DEMO.joabe, falhou: [] });
 const portal = demo !== null
@@ -14,7 +14,9 @@ const APPS = {
   entregas: { nome: 'Entregas', texto: 'Lista do dia dos motoristas', url: '../entregas-talento/', icone: 'M2 6h12v10H2zM14 9h4l4 4v3h-8zM6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4M18 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4' },
   compras: { nome: 'Compras', texto: 'Preço por fornecedor', url: '../compras-talento/', icone: 'M3 4h2l2.4 11h10.2l2-8H6.5M9 20h.01M17 20h.01' },
   cobranca: { nome: 'Cobrança', texto: 'Quem cobrar hoje', url: '../cobranca-talento/', icone: 'M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M6 9h.01M18 15h.01' },
+  trocas: { nome: 'Trocas e Assistência', texto: 'Produto com defeito', url: '../conferencia-talento/Trocas_Talento.html', icone: 'M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4' },
   painel: { nome: 'Painel', texto: 'Relatos e situação dos apps', url: '../painel-talento/', icone: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
+  frota: { nome: 'Manutenção da Frota', emBreve: true, icone: 'M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8 6.2 21l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.8-.7-.7-2.8z' }, // not published yet: when it is, add url here and its access check in portal.js
 };
 const el = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
 const aviso = (tipo, texto) => { const p = el('p', { className: 'aviso ' + tipo, textContent: texto }); p.setAttribute('role', tipo === 'erro' ? 'alert' : 'status'); return p; };
@@ -36,7 +38,7 @@ function telaLogin(msg, email = '') {
 
 const CADEADO = 'M6 11h12v9H6zM9 11V7a3 3 0 0 1 6 0v4';
 function cartao(m, pode, falhou) {
-  const a = APPS[m], dentro = [icone(pode ? a.icone : CADEADO), el('span', {}, el('b', { textContent: a.nome }), el('span', { textContent: pode ? a.texto : falhou ? 'Não consegui conferir agora' : 'Você não tem acesso' }))];
+  const a = APPS[m], dentro = [icone(pode || a.emBreve ? a.icone : CADEADO), el('span', {}, el('b', { textContent: a.nome }), el('span', { textContent: a.emBreve ? 'Em breve' : pode ? a.texto : falhou ? 'Não consegui conferir agora' : 'Você não tem acesso' }))];
   if (!pode) return el('div', { className: 'cartao app bloqueado' }, ...dentro);
   const c = a.url ? el('a', { className: 'cartao app', href: a.url }, ...dentro) : el('button', { type: 'button', className: 'cartao app' }, ...dentro);
   c.onclick = demo !== null ? (ev) => ev.preventDefault() : a.url ? null : abrirAgenda;
