@@ -2,7 +2,7 @@
 export const PORTAL_KEY = 'talento-portal-session';
 // Apps on this same origin that keep their session in localStorage. Each one gets its OWN session: refresh tokens are single-use, so sharing one would log apps out.
 // Entregas is out on purpose: it has a PIN and an offline queue in IndexedDB, so it keeps its own login.
-export const CHAVES = { compras: 'compras-sessao', cobranca: 'talento-cobranca-session', painel: 'talento-panel-session', trocas: 'conf-sessao' };
+export const CHAVES = { compras: 'compras-sessao', cobranca: 'talento-cobranca-session', painel: 'talento-panel-session', trocas: 'conf-sessao', conferencia: 'conf-sessao' }; // Trocas and Conferência read the same key: one session for both
 
 const erro = (msg, extra) => Object.assign(new Error(msg), extra);
 
@@ -62,11 +62,12 @@ export function criarPortal({ url, key, fetch, storage }) {
     const r = await Promise.allSettled([
       consultar('/rest/v1/rpc/is_panel_owner', {}), consultar('/rest/v1/rpc/eh_escritorio', {}), consultar('/rest/v1/rpc/cob_autorizado', {}),
       consultar('/rest/v1/compras_usuarios?select=user_id&limit=1'), consultar('/rest/v1/listas?select=id&limit=1'), consultar('/rest/v1/claim_users?select=user_id&limit=1'),
+      consultar('/rest/v1/rpc/pode_conferir', {}),
     ]);
     const erros = r.filter((x) => x.status === 'rejected').map((x) => x.reason), fim = erros.find((e) => e.expirou);
     if (fim || erros.length === r.length) throw fim || erros[0];
-    const [dono, escritorio, cobranca, compras, listas, trocas] = r.map((x) => (x.status === 'fulfilled' ? x.value : null)); // null = could not check
-    const tem = { agenda: ler(PORTAL_KEY)?.user?.app_metadata?.agenda === true || escritorio, entregas: listas && listas.length > 0, compras: compras && compras.length > 0, cobranca, painel: dono, trocas: trocas && trocas.length > 0 };
+    const [dono, escritorio, cobranca, compras, listas, trocas, confere] = r.map((x) => (x.status === 'fulfilled' ? x.value : null)); // null = could not check
+    const tem = { agenda: ler(PORTAL_KEY)?.user?.app_metadata?.agenda === true || escritorio, entregas: listas && listas.length > 0, compras: compras && compras.length > 0, cobranca, painel: dono, trocas: trocas && trocas.length > 0, conferencia: confere };
     const nomes = Object.keys(tem);
     return { pode: nomes.filter((m) => tem[m] === true), falhou: nomes.filter((m) => tem[m] === null) };
   };
@@ -82,7 +83,7 @@ export function criarPortal({ url, key, fetch, storage }) {
       let lista;
       try { lista = await modulos(); } catch (e) { if (minha()) gravar(PORTAL_KEY, null); encerrar(s); throw e; }
       // If one of these fails, that app just asks for its own login.
-      await Promise.allSettled(lista.pode.filter((m) => CHAVES[m]).map(async (m) => { const n = await senha(email, password); minha() ? gravar(CHAVES[m], n) : encerrar(n); }));
+      await Promise.allSettled([...new Set(lista.pode.map((m) => CHAVES[m]).filter(Boolean))].map(async (k) => { const n = await senha(email, password); minha() ? gravar(k, n) : encerrar(n); }));
       if (!minha()) throw erro('Esta entrada foi encerrada em outra aba. Entre de novo.', { expirou: true });
       return lista;
     },
