@@ -39,15 +39,15 @@ function telaLogin(msg, email = '') {
 
 const CADEADO = 'M6 11h12v9H6zM9 11V7a3 3 0 0 1 6 0v4';
 function cartao(m, pode, falhou) {
-  const a = APPS[m], dentro = [icone(pode || a.emBreve ? a.icone : CADEADO), el('span', {}, el('b', { textContent: a.nome }), el('span', { textContent: a.emBreve ? 'Em desenvolvimento' : pode ? a.texto : falhou ? 'Não consegui conferir agora' : 'Você não tem acesso' }), ...(a.emTeste && pode ? [el('small', { className: 'em-teste', textContent: 'Em teste' })] : []))];
-  if (!pode) return el('div', { className: 'cartao app bloqueado' }, ...dentro);
+  const a = APPS[m], dentro = [icone(pode || a.emBreve ? a.icone : CADEADO), el('span', {}, el('b', { textContent: a.nome }), a.emBreve ? el('small', { className: 'em-breve', textContent: 'Em desenvolvimento' }) : el('span', { textContent: pode ? a.texto : falhou ? 'Não consegui conferir agora' : 'Você não tem acesso' }), ...(a.emTeste ? [el('small', { className: 'em-teste', textContent: 'Em teste' })] : []))];
+  if (!pode) return el('div', { className: 'cartao app ' + (a.emBreve ? 'vem' : 'bloqueado') }, ...dentro);
   const c = a.url ? el('a', { className: 'cartao app', href: a.url }, ...dentro) : el('button', { type: 'button', className: 'cartao app' }, ...dentro);
   c.onclick = demo !== null ? (ev) => ev.preventDefault() : a.url ? null : abrirAgenda;
   return c;
 }
 function telaApps({ pode: lista, falhou }) {
   $('topo').hidden = false; $('quem').textContent = portal.usuario()?.email || '';
-  const nomes = Object.keys(APPS), ordem = [...nomes.filter((m) => lista.includes(m)), ...nomes.filter((m) => !lista.includes(m))]; // what the person can open comes first
+  const grupo = (m) => (lista.includes(m) ? 0 : APPS[m].emBreve ? 2 : 1), ordem = Object.keys(APPS).sort((a, b) => grupo(a) - grupo(b)); // what the person can open, then the locked ones, then what is being built
   $('main').replaceChildren(el('h2', { textContent: lista.length || falhou.length ? 'O que você quer abrir?' : 'Nenhum app liberado para você' }), ...(falhou.length ? [aviso('atencao', 'Não consegui conferir: ' + falhou.map((m) => APPS[m].nome).join(', ') + '. Os outros funcionam normalmente.'), el('button', { type: 'button', className: 'btn', textContent: 'Tentar de novo', onclick: iniciar })] : lista.length ? [] : [aviso('info', 'Fale com o Joabe para liberar o seu acesso.')]), el('ul', { className: 'apps' }, ...ordem.map((m) => el('li', {}, cartao(m, lista.includes(m), falhou.includes(m))))));
   if (demo === null && lista.includes('agenda') && localStorage.getItem(AGENDA)) { const b = el('button', { type: 'button', className: 'btn', textContent: 'Trocar o endereço da Agenda', onclick: pedirAgenda }); b.style.marginTop = '20px'; $('main').append(b); }
   $('main').focus({ preventScroll: true });
