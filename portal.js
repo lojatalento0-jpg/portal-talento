@@ -62,12 +62,12 @@ export function criarPortal({ url, key, fetch, storage }) {
     const r = await Promise.allSettled([
       consultar('/rest/v1/rpc/is_panel_owner', {}), consultar('/rest/v1/rpc/eh_escritorio', {}), consultar('/rest/v1/rpc/cob_autorizado', {}),
       consultar('/rest/v1/compras_usuarios?select=user_id&limit=1'), consultar('/rest/v1/listas?select=id&limit=1'), consultar('/rest/v1/claim_users?select=user_id&limit=1'),
-      consultar('/rest/v1/rpc/pode_conferir', {}),
+      consultar('/rest/v1/rpc/pode_conferir', {}), consultar('/rest/v1/compras_vendedor_login?select=user_id&limit=1'), // salespeople: Compras shows them only the request screen
     ]);
     const erros = r.filter((x) => x.status === 'rejected').map((x) => x.reason), fim = erros.find((e) => e.expirou);
     if (fim || erros.length === r.length) throw fim || erros[0];
-    const [dono, escritorio, cobranca, compras, listas, trocas, confere] = r.map((x) => (x.status === 'fulfilled' ? x.value : null)); // null = could not check
-    const tem = { agenda: ler(PORTAL_KEY)?.user?.app_metadata?.agenda === true || escritorio, entregas: listas && listas.length > 0, compras: compras && compras.length > 0, cobranca, painel: dono, trocas: trocas && trocas.length > 0, conferencia: confere };
+    const [dono, escritorio, cobranca, compras, listas, trocas, confere, vendedor] = r.map((x) => (x.status === 'fulfilled' ? x.value : null)); // null = could not check
+    const tem = { agenda: ler(PORTAL_KEY)?.user?.app_metadata?.agenda === true || escritorio, entregas: listas && listas.length > 0, compras: compras?.length || vendedor?.length ? true : compras && vendedor ? false : null, cobranca, painel: dono, trocas: trocas && trocas.length > 0, conferencia: confere };
     const nomes = Object.keys(tem);
     return { pode: nomes.filter((m) => tem[m] === true), falhou: nomes.filter((m) => tem[m] === null) };
   };

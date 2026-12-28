@@ -1,8 +1,8 @@
 import { CFG } from './config.js?v=1';
-import { criarPortal, linkAgenda, PORTAL_KEY } from './portal.js?v=3';
+import { criarPortal, linkAgenda, PORTAL_KEY } from './portal.js?v=4';
 const $ = (id) => document.getElementById(id), AGENDA = 'talento-portal-agenda';
-const demo = new URLSearchParams(location.search).get('demo'); // ?demo=joabe | escritorio | caixa | motorista | agenda | vazio
-const DEMO = { joabe: ['agenda', 'entregas', 'compras', 'cobranca', 'trocas', 'conferencia', 'painel'], escritorio: ['agenda', 'compras', 'conferencia'], caixa: ['cobranca'], motorista: ['entregas'], agenda: ['agenda'], vazio: [] };
+const demo = new URLSearchParams(location.search).get('demo'); // ?demo=joabe | escritorio | caixa | motorista | agenda | vendedor | vazio
+const DEMO = { joabe: ['agenda', 'entregas', 'compras', 'cobranca', 'trocas', 'conferencia', 'painel'], escritorio: ['agenda', 'compras', 'conferencia'], caixa: ['cobranca'], motorista: ['entregas'], agenda: ['agenda'], vendedor: ['compras'], vazio: [] };
 let demoLogado = false, vez = 0; // vez: an answer that arrives after the screen moved on is ignored
 const tudo = () => ({ pode: DEMO[demo] || DEMO.joabe, falhou: [] });
 const portal = demo !== null
@@ -12,7 +12,7 @@ const portal = demo !== null
 const APPS = {
   agenda: { nome: 'Agenda', texto: 'Marcar e acompanhar entregas', icone: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4' },
   entregas: { nome: 'Entregas', texto: 'Lista do dia dos motoristas', url: '../entregas-talento/', icone: 'M2 6h12v10H2zM14 9h4l4 4v3h-8zM6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4M18 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4' },
-  compras: { nome: 'Compras', emTeste: true, texto: 'Preço por fornecedor', url: '../compras-talento/', icone: 'M3 4h2l2.4 11h10.2l2-8H6.5M9 20h.01M17 20h.01' },
+  compras: { nome: 'Compras', emTeste: true, texto: 'Produtos e pedidos', url: '../compras-talento/', icone: 'M3 4h2l2.4 11h10.2l2-8H6.5M9 20h.01M17 20h.01' },
   cobranca: { nome: 'Cobrança', emTeste: true, texto: 'Quem cobrar hoje', url: '../cobranca-talento/', icone: 'M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M6 9h.01M18 15h.01' },
   trocas: { nome: 'Trocas e Assistência', emTeste: true, texto: 'Produto com defeito', url: '../conferencia-talento/Trocas_Talento.html', icone: 'M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4' },
   conferencia: { nome: 'Conferência de Entrada', emTeste: true, texto: 'Nota e mercadoria que chegou', url: '../conferencia-talento/', icone: 'M9 4H5v17h14V4h-4M9 2h6v4H9zM8 14l3 3 5-6' },
