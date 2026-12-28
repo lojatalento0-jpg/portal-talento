@@ -1,8 +1,8 @@
 import { CFG } from './config.js?v=1';
-import { criarPortal, linkAgenda, PORTAL_KEY } from './portal.js?v=4';
+import { criarPortal, linkAgenda, PORTAL_KEY } from './portal.js?v=5';
 const $ = (id) => document.getElementById(id), AGENDA = 'talento-portal-agenda';
 const demo = new URLSearchParams(location.search).get('demo'); // ?demo=joabe | escritorio | caixa | motorista | agenda | vendedor | vazio
-const DEMO = { joabe: ['agenda', 'entregas', 'compras', 'cobranca', 'trocas', 'conferencia', 'painel'], escritorio: ['agenda', 'compras', 'conferencia'], caixa: ['cobranca'], motorista: ['entregas'], agenda: ['agenda'], vendedor: ['compras'], vazio: [] };
+const DEMO = { joabe: ['agenda', 'entregas', 'compras', 'cobranca', 'trocas', 'conferencia', 'painel', 'frota'], escritorio: ['agenda', 'compras', 'conferencia'], caixa: ['cobranca'], motorista: ['entregas', 'frota'], agenda: ['agenda'], vendedor: ['compras'], vazio: [] };
 let demoLogado = false, vez = 0; // vez: an answer that arrives after the screen moved on is ignored
 const tudo = () => ({ pode: DEMO[demo] || DEMO.joabe, falhou: [] });
 const portal = demo !== null
@@ -17,7 +17,7 @@ const APPS = {
   trocas: { nome: 'Trocas e Assistência', emTeste: true, texto: 'Produto com defeito', url: '../conferencia-talento/Trocas_Talento.html', icone: 'M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4' },
   conferencia: { nome: 'Conferência de Entrada', emTeste: true, texto: 'Nota e mercadoria que chegou', url: '../conferencia-talento/', icone: 'M9 4H5v17h14V4h-4M9 2h6v4H9zM8 14l3 3 5-6' },
   painel: { nome: 'Painel', texto: 'Relatos e situação dos apps', url: '../painel-talento/', icone: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
-  frota: { nome: 'Manutenção da Frota', emBreve: true, icone: 'M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8 6.2 21l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.8-.7-.7-2.8z' }, // not published yet: when it is, add url here and its access check in portal.js
+  frota: { nome: 'Manutenção da Frota', emTeste: true, texto: 'Problemas e consertos dos veículos', url: '../frota-talento/', icone: 'M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8 6.2 21l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.8-.7-.7-2.8z' },
 };
 const el = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
 const aviso = (tipo, texto) => { const p = el('p', { className: 'aviso ' + tipo, textContent: texto }); p.setAttribute('role', tipo === 'erro' ? 'alert' : 'status'); return p; };
