@@ -11,20 +11,20 @@
 <link rel="icon" href="icon-192.png?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="stylesheet" href="padrao.css?v=1">
-<link rel="stylesheet" href="portal.css?v=3">
+<link rel="stylesheet" href="portal.css?v=4">
 </head>
 <body>
 <header class="topo" id="topo" hidden><img src="marca.png" alt=""><h1>Portal Talento<small id="quem"></small></h1><button type="button" class="btn" id="sair">Sair</button></header>
 <p class="demo" id="demo" hidden>Demonstração: nada é enviado e nenhum app é aberto.</p>
 <main class="conteudo" id="main" tabindex="-1"><p role="status">Carregando…</p></main>
-<dialog id="dAgenda" aria-labelledby="dAgendaT"><form method="dialog" id="fAgenda">
+<dialog id="dAgenda" aria-labelledby="dAgendaT"><form method="dialog" id="fAgenda" novalidate>
 <h2 id="dAgendaT">Endereço da Agenda</h2>
-<p>Cole aqui o endereço que você usa para abrir a Agenda. Só é preciso fazer isso uma vez neste computador.</p>
+<p>Cole aqui o endereço que você usa para abrir a Agenda. Só é preciso fazer isso uma vez neste aparelho. Não tem o endereço? Fale com o Joabe.</p>
 <p class="aviso erro" id="eAgenda" role="alert" hidden></p>
 <label class="campo">Endereço<input id="iAgenda" type="url" autocomplete="off" placeholder="https://script.google.com/…/exec"></label>
 <div class="acoes"><button type="submit" class="btn principal">Salvar e abrir</button><button type="button" class="btn" id="cAgenda">Cancelar</button></div>
 </form></dialog>
 <noscript>Ative o JavaScript para usar o Portal.</noscript>
-<script type="module" src="app.js?v=6"></script>
+<script type="module" src="app.js?v=7"></script>
 </body>
 </html>

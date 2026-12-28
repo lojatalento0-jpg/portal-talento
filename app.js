@@ -23,23 +23,27 @@ const el = (tag, props = {}, ...filhos) => { const e = Object.assign(document.cr
 const aviso = (tipo, texto) => { const p = el('p', { className: 'aviso ' + tipo, textContent: texto }); p.setAttribute('role', tipo === 'erro' ? 'alert' : 'status'); return p; };
 function icone(d) { const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p); return s; }
 
-function telaLogin(msg, email = '') {
+function telaLogin(msg) {
   vez++;
   $('topo').hidden = true;
-  const iEmail = el('input', { type: 'email', autocomplete: 'username', required: true, value: email }), iSenha = el('input', { type: 'password', autocomplete: 'current-password', required: true });
-  const ok = el('button', { type: 'submit', className: 'btn principal largo', textContent: 'Entrar' });
-  const form = el('form', { className: 'cartao' }, el('img', { src: 'logo.png', alt: 'Talento Construção, Móveis e Decoração' }), el('h2', { textContent: 'Entre no Portal' }), ...(msg ? [aviso('erro', msg)] : []), el('label', { className: 'campo' }, 'E-mail', iEmail), el('label', { className: 'campo' }, 'Senha', iSenha), ok);
+  const iEmail = el('input', { type: 'email', autocomplete: 'username', required: true }), iSenha = el('input', { id: 'senha', type: 'password', autocomplete: 'current-password', required: true });
+  const ok = el('button', { type: 'submit', className: 'btn principal largo', textContent: 'Entrar' }), ver = el('button', { type: 'button', className: 'btn', textContent: 'Mostrar' }), avisos = el('div');
+  const mostrar = (sim) => { iSenha.type = sim ? 'text' : 'password'; ver.textContent = sim ? 'Ocultar' : 'Mostrar'; ver.setAttribute('aria-label', ver.textContent + ' senha'); };
+  mostrar(false); ver.onclick = () => mostrar(iSenha.type === 'password');
+  const avisar = (texto) => avisos.replaceChildren(...(texto ? [aviso('erro', texto)] : [])); avisar(msg);
+  const form = el('form', { className: 'cartao' }, el('img', { src: 'logo.png', alt: 'Talento Construção, Móveis e Decoração', width: 720, height: 201 }), el('h1', { textContent: 'Entre no Portal' }), avisos, el('label', { className: 'campo' }, 'E-mail', iEmail), el('div', { className: 'campo' }, el('label', { htmlFor: 'senha', textContent: 'Senha' }), el('div', { className: 'senha' }, iSenha, ver)), ok, el('p', { className: 'ajuda', textContent: 'Esqueceu a senha? Fale com o Joabe.' }));
   form.onsubmit = async (ev) => {
-    ev.preventDefault(); ok.disabled = true; ok.textContent = 'Entrando…'; const minha = ++vez;
-    try { const lista = await portal.entrar(iEmail.value.trim(), iSenha.value); if (minha === vez) telaApps(lista); } catch (e) { if (minha === vez) telaLogin(e.message, iEmail.value.trim()); }
+    ev.preventDefault(); ok.disabled = true; ok.textContent = 'Entrando…'; mostrar(false); avisar(); const minha = ++vez;
+    try { const lista = await portal.entrar(iEmail.value.trim(), iSenha.value); if (minha === vez) telaApps(lista); }
+    catch (e) { if (minha === vez) { ok.disabled = false; ok.textContent = 'Entrar'; avisar(e.message); iSenha.select(); } } // the typed password stays: the error may be only the connection
   };
   $('main').replaceChildren(el('div', { className: 'entrada' }, form));
-  (email ? iSenha : iEmail).focus();
+  iEmail.focus();
 }
 
 const CADEADO = 'M6 11h12v9H6zM9 11V7a3 3 0 0 1 6 0v4';
 function cartao(m, pode, falhou) {
-  const a = APPS[m], dentro = [icone(pode || a.emBreve ? a.icone : CADEADO), el('span', {}, el('b', { textContent: a.nome }), a.emBreve ? el('small', { className: 'em-breve', textContent: 'Em desenvolvimento' }) : el('span', { textContent: pode ? a.texto : falhou ? 'Não consegui conferir agora' : 'Você não tem acesso' }), ...(a.emTeste ? [el('small', { className: 'em-teste', textContent: 'Em teste' })] : []))];
+  const a = APPS[m], dentro = [icone(pode || falhou || a.emBreve ? a.icone : CADEADO), el('span', {}, el('b', { textContent: a.nome }), a.emBreve ? el('small', { className: 'em-breve', textContent: 'Em desenvolvimento' }) : el('span', { textContent: pode ? a.texto : falhou ? 'Não consegui conferir agora' : 'Você não tem acesso' }), ...(a.emTeste ? [el('small', { className: 'em-teste', textContent: 'Em teste' })] : []))];
   if (!pode) return el('div', { className: 'cartao app ' + (a.emBreve ? 'vem' : 'bloqueado') }, ...dentro);
   const c = a.url ? el('a', { className: 'cartao app', href: a.url }, ...dentro) : el('button', { type: 'button', className: 'cartao app' }, ...dentro);
   c.onclick = demo !== null ? (ev) => ev.preventDefault() : a.url ? null : abrirAgenda;
@@ -47,7 +51,7 @@ function cartao(m, pode, falhou) {
 }
 function telaApps({ pode: lista, falhou }) {
   $('topo').hidden = false; $('quem').textContent = portal.usuario()?.email || '';
-  const grupo = (m) => (lista.includes(m) ? 0 : APPS[m].emBreve ? 2 : 1), ordem = Object.keys(APPS).sort((a, b) => grupo(a) - grupo(b)); // what the person can open, then the locked ones, then what is being built
+  const grupo = (m) => (lista.includes(m) ? 0 : falhou.includes(m) ? 1 : APPS[m].emBreve ? 3 : 2), ordem = Object.keys(APPS).sort((a, b) => grupo(a) - grupo(b)); // what the person can open, then what could not be checked, then the locked ones, then what is being built
   $('main').replaceChildren(el('h2', { textContent: lista.length || falhou.length ? 'O que você quer abrir?' : 'Nenhum app liberado para você' }), ...(falhou.length ? [aviso('atencao', 'Não consegui conferir: ' + falhou.map((m) => APPS[m].nome).join(', ') + '. Os outros funcionam normalmente.'), el('button', { type: 'button', className: 'btn', textContent: 'Tentar de novo', onclick: iniciar })] : lista.length ? [] : [aviso('info', 'Fale com o Joabe para liberar o seu acesso.')]), el('ul', { className: 'apps' }, ...ordem.map((m) => el('li', {}, cartao(m, lista.includes(m), falhou.includes(m))))));
   if (demo === null && lista.includes('agenda') && localStorage.getItem(AGENDA)) { const b = el('button', { type: 'button', className: 'btn', textContent: 'Trocar o endereço da Agenda', onclick: pedirAgenda }); b.style.marginTop = '20px'; $('main').append(b); }
   $('main').focus({ preventScroll: true });

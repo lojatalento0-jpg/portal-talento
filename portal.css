@@ -1,14 +1,20 @@
 /* Portal only. Shared pieces live in padrao.css. */
-.entrada { max-width:420px; margin:clamp(12px,6vh,64px) auto 0; }
+.entrada { max-width:420px; margin:clamp(12px,6vh,120px) auto 0; }
 .entrada img { display:block; width:min(260px,80%); height:auto; margin:4px auto 20px; }
-.entrada h2 { font-size:22px; margin-bottom:14px; }
+.entrada h1 { font-size:22px; margin-bottom:14px; }
+.entrada .ajuda { margin-top:14px; text-align:center; color:var(--suave); font-size:15px; }
+.senha { display:flex; gap:8px; margin-top:5px; } .campo .senha input { flex:1; min-width:0; margin:0; }
+.entrada .principal:disabled { opacity:1; }
+.entrada .principal:disabled::before { content:""; width:18px; height:18px; margin-right:10px; border:3px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%; animation:gira .8s linear infinite; }
+@keyframes gira { to { transform:rotate(1turn); } }
+.topo h1 { flex-basis:0; } /* long e-mail wraps inside its space instead of pushing "Sair" down */
 main > h2 { margin-bottom:14px; } main:focus { outline:none; }
 .apps { list-style:none; margin:18px 0 0; padding:0; display:grid; gap:14px; grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr)); }
-.app { display:flex; align-items:center; gap:14px; width:100%; min-height:104px; text-align:left; text-decoration:none; color:inherit; cursor:pointer; }
+.app { display:flex; align-items:center; gap:12px; width:100%; height:100%; min-height:104px; padding:16px; text-align:left; text-decoration:none; color:inherit; cursor:pointer; }
 .app.bloqueado { background:transparent; box-shadow:none; border-style:dashed; border-color:var(--borda); cursor:default; }
 .app.bloqueado b { color:var(--suave); }
 .app.bloqueado svg { color:var(--suave); }
-.app svg { flex:none; width:52px; height:52px; padding:12px; border-radius:var(--raio); background:var(--fundo); color:var(--marca-escura); fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.app svg { flex:none; width:44px; height:44px; padding:10px; border-radius:var(--raio); background:var(--fundo); color:var(--marca-escura); fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .app b { display:block; font-size:19px; }
 .app span span { color:var(--suave); font-size:15px; }
 .em-teste { display:table; margin-top:6px; padding:2px 10px; border-radius:99px; background:var(--atencao-fundo); color:var(--atencao); font-size:14px; font-weight:700; }
